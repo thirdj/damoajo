@@ -165,9 +165,6 @@ export default function DashboardPage() {
       if (!res.ok) { showToast('수정에 실패했습니다.', 'error'); return }
       const updated = await res.json()
       setItems(prev => prev.map(i => (i.id === id ? updated : i)))
-      if (updated.priceChanged) {
-        showToast(`가격 변동: ${updated.oldPrice || '미입력'} → ${updates.price || '미입력'}`, 'warning')
-      }
     } catch {
       showToast('네트워크 오류가 발생했습니다.', 'error')
     }
@@ -349,7 +346,7 @@ export default function DashboardPage() {
                   item={item}
                   view={view}
                   onEdit={setEditItem}
-                  onDelete={id => setDeleteTarget(items.find(i => i.id === id) || null)}
+                  onDelete={(id: string) => setDeleteTarget(items.find(i => i.id === id) || null)}
                   onToggleFavorite={handleToggleFavorite}
                 />
               ))}

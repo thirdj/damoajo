@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { X, TrendingDown } from 'lucide-react'
+import { X } from 'lucide-react'
 import { LinkItem } from '@/types'
 
 interface Props {
@@ -8,10 +8,9 @@ interface Props {
   categories: string[]
   onSave: (id: string, updates: Partial<LinkItem>) => void
   onClose: () => void
-  onPriceHistory?: () => void
 }
 
-export default function EditModal({ item, categories, onSave, onClose, onPriceHistory }: Props) {
+export default function EditModal({ item, categories, onSave, onClose }: Props) {
   const [title, setTitle] = useState('')
   const [price, setPrice] = useState('')
   const [category, setCategory] = useState('')
@@ -20,7 +19,6 @@ export default function EditModal({ item, categories, onSave, onClose, onPriceHi
   useEffect(() => {
     if (item) {
       setTitle(item.title)
-      // 숫자만 추출해서 세팅
       const numPrice = item.price ? item.price.replace(/[^0-9]/g, '') : ''
       setPrice(numPrice)
       setCategory(item.category)
@@ -32,7 +30,6 @@ export default function EditModal({ item, categories, onSave, onClose, onPriceHi
 
   const handleSave = () => {
     if (!title.trim()) return
-    // 가격은 숫자로 저장
     const priceVal = price ? price.replace(/[^0-9]/g, '') : null
     onSave(item.id, {
       title: title.trim(),
@@ -62,14 +59,7 @@ export default function EditModal({ item, categories, onSave, onClose, onPriceHi
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-medium text-gray-500">가격</label>
-              {item.last_price && onPriceHistory && (
-                <button onClick={onPriceHistory} className="text-xs text-blue-600 flex items-center gap-1">
-                  <TrendingDown size={11} /> 변동 내역
-                </button>
-              )}
-            </div>
+            <label className="text-xs font-medium text-gray-500 block mb-1.5">가격</label>
             <input
               value={price}
               onChange={e => setPrice(e.target.value.replace(/[^0-9]/g, ''))}
@@ -77,9 +67,6 @@ export default function EditModal({ item, categories, onSave, onClose, onPriceHi
               className="w-full h-11 px-3 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
             />
             {price && <p className="text-xs text-blue-600 mt-1">₩{parseInt(price).toLocaleString()}</p>}
-            {item.last_price && item.last_price !== item.price && (
-              <p className="text-xs text-gray-400 mt-1">이전: {item.last_price}</p>
-            )}
           </div>
 
           <div>

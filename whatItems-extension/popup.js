@@ -1,5 +1,6 @@
 // ★ 배포 후에는 실제 Vercel 도메인으로 변경하세요 (예: 'https://damoajo.vercel.app')
-const API_BASE = 'http://localhost:3000'
+// const API_BASE = 'http://localhost:3000'
+const API_BASE = 'https://whatitems.vercel.app'
 
 let pageData = {
   url: '',
