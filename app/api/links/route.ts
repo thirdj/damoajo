@@ -26,17 +26,15 @@ export async function GET(req: NextRequest) {
           ? sql`NULLIF(regexp_replace(COALESCE(price, ''), '[^0-9]', '', 'g'), '')::bigint DESC NULLS LAST, created_at DESC`
           : sql`created_at DESC`
 
-    // 단일 고정 쿼리 (동적 SQL 조립 오류 방지 + 41행 조회로 hasMore 판별)
-        // 전체 페이지 수 계산용 가벼운 COUNT 쿼리 (UI에 총 개수 문구는 표시하지 않음)
     const [{ count }] = await sql`
       SELECT COUNT(*)::int AS count
       FROM links
       WHERE user_id = ${user.id}
         AND (${category === '전체'} OR category = ${category})
         AND (
-          (${filter === 'favorite'} AND is_favorite = true)
-          OR (${filter === 'price_drop'} AND last_price IS NOT NULL AND price IS NOT NULL AND NULLIF(regexp_replace(price, '[^0-9]', '', 'g'), '')::bigint < NULLIF(regexp_replace(last_price, '[^0-9]', '', 'g'), '')::bigint)
-          OR (${filter === 'all'} AND (is_favorite = false OR is_favorite IS NULL))
+          ${filter === 'all'}
+          OR (${filter === 'favorite'} AND is_favorite = true)
+          OR (${filter === 'no_price'} AND (price IS NULL OR price = ''))
         )
         AND (
           ${searchPattern === null}
@@ -58,9 +56,9 @@ export async function GET(req: NextRequest) {
       WHERE user_id = ${user.id}
         AND (${category === '전체'} OR category = ${category})
         AND (
-          (${filter === 'favorite'} AND is_favorite = true)
-          OR (${filter === 'price_drop'} AND last_price IS NOT NULL AND price IS NOT NULL AND NULLIF(regexp_replace(price, '[^0-9]', '', 'g'), '')::bigint < NULLIF(regexp_replace(last_price, '[^0-9]', '', 'g'), '')::bigint)
-          OR (${filter === 'all'} AND (is_favorite = false OR is_favorite IS NULL))
+          ${filter === 'all'}
+          OR (${filter === 'favorite'} AND is_favorite = true)
+          OR (${filter === 'no_price'} AND (price IS NULL OR price = ''))
         )
         AND (
           ${searchPattern === null}
@@ -79,7 +77,6 @@ export async function GET(req: NextRequest) {
       totalPages,
       page,
     })
-
   } catch (e) {
     if ((e as Error).message === 'Unauthorized') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -88,6 +85,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
 }
+
 
 export async function POST(req: NextRequest) {
   try {
