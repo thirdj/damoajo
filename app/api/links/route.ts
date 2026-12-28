@@ -26,49 +26,51 @@ export async function GET(req: NextRequest) {
           ? sql`NULLIF(regexp_replace(COALESCE(price, ''), '[^0-9]', '', 'g'), '')::bigint DESC NULLS LAST, created_at DESC`
           : sql`created_at DESC`
 
-    const [{ count }] = await sql`
-      SELECT COUNT(*)::int AS count
-      FROM links
-      WHERE user_id = ${user.id}
-        AND (${category === '전체'} OR category = ${category})
-        AND (
-          ${filter === 'all'}
-          OR (${filter === 'favorite'} AND is_favorite = true)
-          OR (${filter === 'no_price'} AND (price IS NULL OR price = ''))
-        )
-        AND (
-          ${searchPattern === null}
-          OR title ILIKE ${searchPattern}
-          OR memo ILIKE ${searchPattern}
-          OR site_name ILIKE ${searchPattern}
-        )
-    `
+    const [[{ count }], rows] = await Promise.all([
+      sql`
+        SELECT COUNT(*)::int AS count
+        FROM links
+        WHERE user_id = ${user.id}
+          AND (${category === '전체'} OR category = ${category})
+          AND (
+            ${filter === 'all'}
+            OR (${filter === 'favorite'} AND is_favorite = true)
+            OR (${filter === 'no_price'} AND (price IS NULL OR price = ''))
+          )
+          AND (
+            ${searchPattern === null}
+            OR title ILIKE ${searchPattern}
+            OR memo ILIKE ${searchPattern}
+            OR site_name ILIKE ${searchPattern}
+          )
+      `,
+      sql`
+        SELECT
+          id, url, title,
+          CASE WHEN thumbnail LIKE 'data:%' THEN NULL ELSE thumbnail END AS thumbnail,
+          CASE WHEN favicon LIKE 'data:%' THEN NULL ELSE favicon END AS favicon,
+          site_name, price, last_price,
+          price_updated_at, category, is_favorite, memo,
+          created_at, updated_at
+        FROM links
+        WHERE user_id = ${user.id}
+          AND (${category === '전체'} OR category = ${category})
+          AND (
+            ${filter === 'all'}
+            OR (${filter === 'favorite'} AND is_favorite = true)
+            OR (${filter === 'no_price'} AND (price IS NULL OR price = ''))
+          )
+          AND (
+            ${searchPattern === null}
+            OR title ILIKE ${searchPattern}
+            OR memo ILIKE ${searchPattern}
+            OR site_name ILIKE ${searchPattern}
+          )
+        ORDER BY ${orderBy}
+        LIMIT ${limit} OFFSET ${offset}
+      `,
+    ])
 
-    const rows = await sql`
-      SELECT
-        id, url, title,
-        CASE WHEN thumbnail LIKE 'data:%' THEN NULL ELSE thumbnail END AS thumbnail,
-        CASE WHEN favicon LIKE 'data:%' THEN NULL ELSE favicon END AS favicon,
-        site_name, price, last_price,
-        price_updated_at, category, is_favorite, memo,
-        created_at, updated_at
-      FROM links
-      WHERE user_id = ${user.id}
-        AND (${category === '전체'} OR category = ${category})
-        AND (
-          ${filter === 'all'}
-          OR (${filter === 'favorite'} AND is_favorite = true)
-          OR (${filter === 'no_price'} AND (price IS NULL OR price = ''))
-        )
-        AND (
-          ${searchPattern === null}
-          OR title ILIKE ${searchPattern}
-          OR memo ILIKE ${searchPattern}
-          OR site_name ILIKE ${searchPattern}
-        )
-      ORDER BY ${orderBy}
-      LIMIT ${limit} OFFSET ${offset}
-    `
 
     const totalPages = Math.max(1, Math.ceil(count / limit))
 
